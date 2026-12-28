@@ -8,9 +8,15 @@
 </head>
 <body>
     <div class="container">
-        <div class="lang-switch" role="group" aria-label="Language / 语言">
-            <button id="langEnBtn" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
-            <button id="langZhBtn" class="lang-btn" data-lang="zh" aria-pressed="false">中文</button>
+        <div class="top-bar">
+            <a class="github-cta" href="https://github.com/fchange/minist-demo" target="_blank" rel="noopener">
+                <span aria-hidden="true">★</span>
+                <span data-i18n="githubCta">Star on GitHub</span>
+            </a>
+            <div class="lang-switch" role="group" aria-label="Language / 语言">
+                <button id="langEnBtn" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+                <button id="langZhBtn" class="lang-btn" data-lang="zh" aria-pressed="false">中文</button>
+            </div>
         </div>
 
         <header>
@@ -101,6 +107,9 @@
             </div>
             <p class="tech-info" id="techInfo">
                 Stack: pure JavaScript (BigInt overflow weights) | in-browser inference | no server
+            </p>
+            <p class="repo-link">
+                <a href="https://github.com/fchange/minist-demo" target="_blank" rel="noopener" data-i18n="footerRepo">Source code on GitHub: fchange/minist-demo — a star is appreciated ★</a>
             </p>
         </footer>
     </div>

@@ -561,3 +561,55 @@ footer {
     border-color: var(--primary-color);
     color: #ffffff;
 }
+
+/* Top bar: GitHub repo CTA (left) + language switch (right) */
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.top-bar .lang-switch {
+    margin-bottom: 0;
+}
+
+.github-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 1rem;
+    background: #111827;
+    color: #ffffff;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 999px;
+    box-shadow: var(--shadow);
+    transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.github-cta:hover {
+    background: #1f2937;
+    transform: translateY(-1px);
+}
+
+.github-cta span[aria-hidden="true"] {
+    color: #f59e0b;
+}
+
+.repo-link {
+    margin-top: 0.6rem;
+    font-size: 0.9rem;
+}
+
+.repo-link a {
+    color: var(--primary-color);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.repo-link a:hover {
+    text-decoration: underline;
+}
