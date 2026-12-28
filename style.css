@@ -333,3 +333,193 @@ footer {
 .preview-card {
     animation: fadeIn 0.5s ease;
 }
+
+/* Model switch (154-byte vs ONNX CNN) */
+.model-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+@media (max-width: 560px) {
+    .model-switch {
+        grid-template-columns: 1fr;
+    }
+}
+
+.model-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    padding: 0.85rem 1rem;
+    background: var(--card-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.model-btn:hover {
+    border-color: var(--secondary-color);
+}
+
+.model-btn.active {
+    border-color: var(--primary-color);
+    box-shadow: var(--shadow);
+}
+
+.model-btn-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.model-btn.active .model-btn-title {
+    color: var(--primary-color);
+}
+
+.model-btn-meta {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.model-info {
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.card-note {
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    margin-top: 0.75rem;
+}
+
+.probabilities-card .card-note:empty {
+    display: none;
+}
+
+/* 154-byte internals visualization */
+.tiny-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+    margin-top: 2rem;
+}
+
+.tiny-card h2 {
+    font-size: 1.25rem;
+    margin-bottom: 0.75rem;
+}
+
+.tiny-card h3 {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    margin: 1.5rem 0 0.25rem;
+}
+
+.tiny-intro {
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+}
+
+.tiny-intro code,
+.tiny-card .card-note code {
+    background: var(--background);
+    padding: 0.05rem 0.3rem;
+    border-radius: 4px;
+    font-size: 0.85em;
+}
+
+.tiny-program {
+    background: #111827;
+    color: #e5e7eb;
+    border-radius: 10px;
+    padding: 1rem;
+    margin-top: 1rem;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    overflow-x: auto;
+    white-space: pre;
+}
+
+.gated-maps {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+@media (max-width: 768px) {
+    .gated-maps {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.gated-map {
+    margin: 0;
+    text-align: center;
+}
+
+.gated-map canvas {
+    width: 100%;
+    aspect-ratio: 1;
+    background: #111827;
+    border-radius: 8px;
+    image-rendering: pixelated;
+    border: 1px solid var(--border-color);
+}
+
+.gated-map figcaption {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin-top: 0.35rem;
+}
+
+.feature-bars {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: 1px;
+    height: 140px;
+    margin-top: 0.75rem;
+    background: var(--background);
+    border-radius: 8px;
+    padding: 0 4px;
+}
+
+/* zero line */
+.feature-bars::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    border-top: 1px solid var(--border-color);
+}
+
+.feature-col {
+    position: relative;
+    flex: 1;
+}
+
+.feature-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-radius: 1px;
+}
+
+.feature-bar.pos {
+    background: #f59e0b;
+}
+
+.feature-bar.neg {
+    background: #38bdf8;
+}

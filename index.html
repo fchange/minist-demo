@@ -10,8 +10,20 @@
     <div class="container">
         <header>
             <h1>MNIST 手写数字识别</h1>
-            <p class="subtitle">基于 ONNX Runtime Web 的纯前端 AI 应用</p>
+            <p class="subtitle">两个版本：154 字节纯 JS 分类器（无模型文件）与 ONNX CNN，纯浏览器端推理</p>
         </header>
+
+        <div class="model-switch" role="group" aria-label="选择模型版本">
+            <button id="modelTinyBtn" class="model-btn active" data-model="tiny154" aria-pressed="true">
+                <span class="model-btn-title">154 字节版</span>
+                <span class="model-btn-meta">权重含在代码里 · 测试集 95.11% · 零下载</span>
+            </button>
+            <button id="modelOnnxBtn" class="model-btn" data-model="onnx" aria-pressed="false">
+                <span class="model-btn-title">ONNX CNN 版</span>
+                <span class="model-btn-meta">卷积神经网络 · 约 98% · 模型 1.7MB</span>
+            </button>
+        </div>
+        <p class="model-info" id="modelInfo"></p>
 
         <main>
             <div class="canvas-section">
@@ -34,38 +46,63 @@
                         <span id="predictionResult" class="prediction-number">-</span>
                     </div>
                     <div class="confidence-display">
-                        <span>置信度: </span>
+                        <span id="confidenceLabel">与第二名的分差: </span>
                         <span id="confidenceResult">-</span>
                     </div>
                 </div>
 
                 <div class="probabilities-card">
-                    <h3>各数字概率分布</h3>
+                    <h3 id="distributionTitle">各数字分数（越低越像）</h3>
                     <div class="probability-bars" id="probabilityBars">
                         <!-- 动态生成 -->
                     </div>
+                    <p class="card-note" id="distributionNote"></p>
                 </div>
 
                 <div class="preview-card">
                     <h3>模型输入预览 (28x28)</h3>
                     <canvas id="previewCanvas" width="28" height="28"></canvas>
+                    <p class="card-note" id="previewNote"></p>
                 </div>
             </div>
         </main>
 
+        <section class="tiny-card" id="tinyCard">
+            <h2>154 字节版内部可视化</h2>
+            <p class="tiny-intro">
+                Miles Cranmer 用 Astra + PySR 搜出的程序，权重就藏在那串 57 字节的字符里：
+                每个字节 <code>b</code> 以 <code>b**11 … b**20</code> 在 int64 溢出回绕下生成
+                10×57 权重矩阵。原帖：
+                <a href="https://x.com/MilesCranmer/status/2137236204248764563" target="_blank" rel="noopener">x.com/MilesCranmer</a>。
+                本页是它的纯 JS 移植，已在完整 MNIST 测试集上验证与 NumPy 原版逐张一致：
+                9511/10000 = 95.11%（<code>node verify_tiny154.mjs</code>）。
+            </p>
+            <pre class="tiny-program" id="tinyProgram"></pre>
+
+            <h3>六张门控导数图 X·d(d(X))</h3>
+            <p class="card-note">先对图像求梯度（向下、向右两张图），再对这两张图求梯度得到六张图，最后乘回原图——墨迹只保留自己笔画附近的导数。橙色为正、蓝色为负。识别一次后这里会显示你的数字的六张图。</p>
+            <div class="gated-maps" id="gatedMaps"></div>
+
+            <h3>57 个傅里叶特征</h3>
+            <p class="card-note">对六张图做逆傅里叶变换（irfftn）后取前 57 个低频分量，与权重矩阵相乘得到 10 个分数，取最小者。柱子向上为正、向下为负，悬停可看数值。</p>
+            <div class="feature-bars" id="featureBars"></div>
+        </section>
+
         <footer>
             <div class="status" id="modelStatus">
-                <span class="status-dot loading"></span>
-                <span id="statusText">正在加载模型...</span>
+                <span class="status-dot ready" id="statusDot"></span>
+                <span id="statusText">154 字节版已就绪（无模型文件）</span>
             </div>
-            <p class="tech-info">
-                技术栈: ONNX Runtime Web | 纯浏览器端推理 | 无需服务器
+            <p class="tech-info" id="techInfo">
+                技术栈: 纯 JavaScript（BigInt 溢出权重）| 纯浏览器端推理 | 无需服务器
             </p>
         </footer>
     </div>
 
-    <!-- ONNX Runtime Web -->
-    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.16.3/dist/ort.min.js"></script>
+    <!-- 154-byte classifier (dependency-free). ONNX Runtime Web is loaded
+         lazily by app.js only when the CNN version is selected, so the
+         default 154-byte version downloads nothing at all. -->
+    <script src="tiny154.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
