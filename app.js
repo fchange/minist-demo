@@ -1,34 +1,116 @@
-// MNIST 手写数字识别应用
-// 两个版本，纯浏览器端推理：
-//   tiny154 - 154 字节分类器（tiny154.js，权重含在代码里，无模型文件）
-//   onnx    - ONNX Runtime Web 加载的 CNN（mnist.onnx，首次切换时才下载）
+// MNIST handwritten digit recognition, two versions, all in-browser:
+//   tiny154 - 154-byte classifier (tiny154.js, weights in code, no model file)
+//   onnx    - CNN via ONNX Runtime Web (mnist.onnx, downloaded lazily)
+// UI language: English by default, toggle to Chinese (choice is remembered).
 
-const MODEL_INFO = {
-    tiny154: {
-        info: '154 字节版：不下载任何模型，57 字节密钥在 int64 溢出下生成全部权重。MNIST 测试集 95.11%（9511/10000），对数字位置敏感，输入按 MNIST 方式做质心居中。',
-        confidenceLabel: '与第二名的分差: ',
-        distributionTitle: '各数字分数（越低越像）',
-        distributionNote: '条长表示相对接近程度，数字为原始分数（不是概率）；分数最低的数字胜出。',
-        previewNote: '缩放至 20x20 后按质心居中到 (14, 14)，与 MNIST 的归一化一致；这一步对 154 字节版至关重要（几何居中会掉到约 80%）。',
-        techInfo: '技术栈: 纯 JavaScript（BigInt 溢出权重）| 纯浏览器端推理 | 无需服务器',
-        readyText: '154 字节版已就绪（无模型文件）'
+const STRINGS = {
+    en: {
+        pageTitle: 'MNIST Handwritten Digit Recognition - AI Demo',
+        title: 'MNIST Handwritten Digit Recognition',
+        subtitle: 'Two versions: a 154-byte pure-JS classifier (no model file) and an ONNX CNN — all inference runs in your browser',
+        modelTinyTitle: '154-byte version',
+        modelTinyMeta: 'Weights live in the code · 95.11% on the test set · zero download',
+        modelOnnxTitle: 'ONNX CNN version',
+        modelOnnxMeta: 'Convolutional neural network · ~98% · 1.7 MB model',
+        drawHere: 'Draw a digit here',
+        clear: 'Clear',
+        predict: 'Recognize',
+        resultTitle: 'Result',
+        previewTitle: 'Model input preview (28×28)',
+        tinyTitle: 'Inside the 154-byte version',
+        tinyIntro: 'Miles Cranmer found this program with Astra + PySR. The weights hide in a 57-byte string: each byte <code>b</code> generates a 10×57 weight matrix via <code>b**11 … b**20</code> under signed int64 overflow wraparound. Original post: <a href="https://x.com/MilesCranmer/status/2137236204248764563" target="_blank" rel="noopener">x.com/MilesCranmer</a>. This page is a dependency-free JavaScript port, verified against the NumPy original on the full MNIST test set: 9511/10000 = 95.11% (<code>node verify_tiny154.mjs</code>).',
+        gatedTitle: 'Six gated-derivative maps X·d(d(X))',
+        gatedNote: 'Gradients of the image (down, right) are differentiated again into six maps, then multiplied back by the image itself — ink keeps only the derivatives near its own strokes. Orange is positive, blue is negative. Draw a digit and recognize it to see its six maps here.',
+        featureTitle: '57 Fourier features',
+        featureNote: 'An inverse Fourier transform (irfftn) of the six maps yields 57 low-frequency features; multiplied by the weight matrix they give 10 scores, and the lowest wins. Bars go up for positive values and down for negative ones; hover to see the numbers.',
+        gatedLabels: [
+            'stack diff · dy map', 'stack diff · dx map',
+            '∂y · dy map', '∂y · dx map',
+            '∂x · dy map', '∂x · dx map'
+        ],
+        alertDrawFirst: 'Please draw a digit first',
+        alertEmpty: 'The canvas is empty — please draw a digit',
+        alertOnnxNotReady: 'The ONNX model is not ready yet, please wait',
+        predictFailed: 'Recognition failed: ',
+        modelLoadFailed: 'Model failed to load: ',
+        loadingOnnx: 'Loading ONNX model...',
+        ortLoadFailed: 'ONNX Runtime Web failed to load (CDN unreachable)',
+        keyByte: "key byte '{c}'",
+        models: {
+            tiny154: {
+                info: '154-byte version: no model download at all — a 57-byte key generates every weight under int64 overflow. 95.11% on the MNIST test set (9511/10000). It is sensitive to digit position, so the input is center-of-mass aligned the MNIST way.',
+                confidenceLabel: 'Margin over runner-up: ',
+                distributionTitle: 'Score per digit (lower is better)',
+                distributionNote: 'Bar length shows relative closeness; the numbers are raw scores, not probabilities. The lowest score wins.',
+                previewNote: 'Scaled to fit 20×20, then center-of-mass aligned to (14, 14), matching MNIST normalization. This step is critical for the 154-byte version (geometric centering drops it to ~80%).',
+                techInfo: 'Stack: pure JavaScript (BigInt overflow weights) | in-browser inference | no server',
+                readyText: '154-byte version ready (no model file)'
+            },
+            onnx: {
+                info: 'ONNX CNN version: two convolutional + two fully-connected layers, ~98% accuracy. The 1.7 MB model downloads lazily the first time you switch to it.',
+                confidenceLabel: 'Confidence: ',
+                distributionTitle: 'Probability per digit',
+                distributionNote: '',
+                previewNote: 'Bounding-box crop scaled to 20×20 and geometrically centered, then normalized as (pixel/255 − 0.1307) / 0.3081.',
+                techInfo: 'Stack: ONNX Runtime Web | in-browser inference | no server',
+                readyText: 'ONNX model ready'
+            }
+        }
     },
-    onnx: {
-        info: 'ONNX CNN 版：两层卷积 + 两层全连接，准确率约 98%，首次切换时下载 1.7MB 模型。',
-        confidenceLabel: '置信度: ',
-        distributionTitle: '各数字概率分布',
-        distributionNote: '',
-        previewNote: '边界框裁剪后缩放至 20x20 几何居中，再按 (pixel/255 - 0.1307) / 0.3081 归一化。',
-        techInfo: '技术栈: ONNX Runtime Web | 纯浏览器端推理 | 无需服务器',
-        readyText: 'ONNX 模型已就绪'
+    zh: {
+        pageTitle: 'MNIST 手写数字识别 - AI Demo',
+        title: 'MNIST 手写数字识别',
+        subtitle: '两个版本：154 字节纯 JS 分类器（无模型文件）与 ONNX CNN，纯浏览器端推理',
+        modelTinyTitle: '154 字节版',
+        modelTinyMeta: '权重含在代码里 · 测试集 95.11% · 零下载',
+        modelOnnxTitle: 'ONNX CNN 版',
+        modelOnnxMeta: '卷积神经网络 · 约 98% · 模型 1.7MB',
+        drawHere: '在此处绘制数字',
+        clear: '清除',
+        predict: '识别',
+        resultTitle: '识别结果',
+        previewTitle: '模型输入预览 (28x28)',
+        tinyTitle: '154 字节版内部可视化',
+        tinyIntro: 'Miles Cranmer 用 Astra + PySR 搜出的程序，权重就藏在那串 57 字节的字符里：每个字节 <code>b</code> 以 <code>b**11 … b**20</code> 在 int64 溢出回绕下生成 10×57 权重矩阵。原帖：<a href="https://x.com/MilesCranmer/status/2137236204248764563" target="_blank" rel="noopener">x.com/MilesCranmer</a>。本页是它的纯 JS 移植，已在完整 MNIST 测试集上验证与 NumPy 原版逐张一致：9511/10000 = 95.11%（<code>node verify_tiny154.mjs</code>）。',
+        gatedTitle: '六张门控导数图 X·d(d(X))',
+        gatedNote: '先对图像求梯度（向下、向右两张图），再对这两张图求梯度得到六张图，最后乘回原图——墨迹只保留自己笔画附近的导数。橙色为正、蓝色为负。识别一次后这里会显示你的数字的六张图。',
+        featureTitle: '57 个傅里叶特征',
+        featureNote: '对六张图做逆傅里叶变换（irfftn）后取前 57 个低频分量，与权重矩阵相乘得到 10 个分数，取最小者。柱子向上为正、向下为负，悬停可看数值。',
+        gatedLabels: [
+            '栈差 · dy 图', '栈差 · dx 图',
+            '∂y · dy 图', '∂y · dx 图',
+            '∂x · dy 图', '∂x · dx 图'
+        ],
+        alertDrawFirst: '请先绘制一个数字',
+        alertEmpty: '画布为空，请绘制一个数字',
+        alertOnnxNotReady: 'ONNX 模型尚未加载完成，请稍候',
+        predictFailed: '预测失败: ',
+        modelLoadFailed: '模型加载失败: ',
+        loadingOnnx: '正在加载 ONNX 模型...',
+        ortLoadFailed: 'ONNX Runtime Web 加载失败（CDN 不可达）',
+        keyByte: "密钥字节 '{c}'",
+        models: {
+            tiny154: {
+                info: '154 字节版：不下载任何模型，57 字节密钥在 int64 溢出下生成全部权重。MNIST 测试集 95.11%（9511/10000），对数字位置敏感，输入按 MNIST 方式做质心居中。',
+                confidenceLabel: '与第二名的分差: ',
+                distributionTitle: '各数字分数（越低越像）',
+                distributionNote: '条长表示相对接近程度，数字为原始分数（不是概率）；分数最低的数字胜出。',
+                previewNote: '缩放至 20x20 后按质心居中到 (14, 14)，与 MNIST 的归一化一致；这一步对 154 字节版至关重要（几何居中会掉到约 80%）。',
+                techInfo: '技术栈: 纯 JavaScript（BigInt 溢出权重）| 纯浏览器端推理 | 无需服务器',
+                readyText: '154 字节版已就绪（无模型文件）'
+            },
+            onnx: {
+                info: 'ONNX CNN 版：两层卷积 + 两层全连接，准确率约 98%，首次切换时下载 1.7MB 模型。',
+                confidenceLabel: '置信度: ',
+                distributionTitle: '各数字概率分布',
+                distributionNote: '',
+                previewNote: '边界框裁剪后缩放至 20x20 几何居中，再按 (pixel/255 - 0.1307) / 0.3081 归一化。',
+                techInfo: '技术栈: ONNX Runtime Web | 纯浏览器端推理 | 无需服务器',
+                readyText: 'ONNX 模型已就绪'
+            }
+        }
     }
 };
-
-const GATED_MAP_LABELS = [
-    '栈差 · dy 图', '栈差 · dx 图',
-    '∂y · dy 图', '∂y · dx 图',
-    '∂x · dy 图', '∂x · dx 图'
-];
 
 class MNISTApp {
     constructor() {
@@ -40,10 +122,17 @@ class MNISTApp {
         this.isDrawing = false;
         this.hasDrawn = false;
         this.model = 'tiny154';
+        this.lang = 'en'; // default English; applyLanguage() restores a saved choice
         this.session = null;
         this.sessionPromise = null;
+        this.loadError = null;
+        this.lastTinyResult = null;
 
         this.init();
+    }
+
+    t() {
+        return STRINGS[this.lang];
     }
 
     init() {
@@ -51,7 +140,9 @@ class MNISTApp {
         this.setupEventListeners();
         this.initProbabilityBars();
         this.initTinyVisualization();
-        this.applyModelUI();
+        let saved = null;
+        try { saved = localStorage.getItem('minist-demo-lang'); } catch (e) { /* ignore */ }
+        this.applyLanguage(saved === 'zh' || saved === 'en' ? saved : 'en');
         // 默认 154 字节版：无需加载任何模型，打开即可识别。
         // ONNX 模型等用户切换到 CNN 版时再懒加载。
     }
@@ -81,6 +172,37 @@ class MNISTApp {
         document.querySelectorAll('.model-btn').forEach((btn) => {
             btn.addEventListener('click', () => this.setModel(btn.dataset.model));
         });
+        document.querySelectorAll('.lang-btn').forEach((btn) => {
+            btn.addEventListener('click', () => this.applyLanguage(btn.dataset.lang));
+        });
+    }
+
+    applyLanguage(lang) {
+        this.lang = lang === 'zh' ? 'zh' : 'en';
+        try { localStorage.setItem('minist-demo-lang', this.lang); } catch (e) { /* ignore */ }
+        document.documentElement.lang = this.lang === 'zh' ? 'zh-CN' : 'en';
+        document.title = this.t().pageTitle;
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+            const text = this.t()[el.dataset.i18n];
+            if (text) el.textContent = text;
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+            const html = this.t()[el.dataset.i18nHtml];
+            if (html) el.innerHTML = html;
+        });
+        document.querySelectorAll('.lang-btn').forEach((btn) => {
+            const active = btn.dataset.lang === this.lang;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-pressed', String(active));
+        });
+        if (this.gatedCaptions) {
+            this.gatedCaptions.forEach((caption, i) => {
+                caption.textContent = this.t().gatedLabels[i];
+            });
+        }
+        // Refresh model-dependent labels without wiping an existing result.
+        this.applyModelUI(false);
+        if (this.lastTinyResult) this.renderTinyVisualization(this.lastTinyResult);
     }
 
     async setModel(model) {
@@ -96,8 +218,8 @@ class MNISTApp {
         }
     }
 
-    applyModelUI() {
-        const meta = MODEL_INFO[this.model];
+    applyModelUI(resetResult = true) {
+        const meta = this.t().models[this.model];
         document.querySelectorAll('.model-btn').forEach((btn) => {
             const active = btn.dataset.model === this.model;
             btn.classList.toggle('active', active);
@@ -119,13 +241,17 @@ class MNISTApp {
             statusDot.className = 'status-dot ready';
             statusText.textContent = meta.readyText;
             predictBtn.disabled = false;
+        } else if (this.loadError) {
+            statusDot.className = 'status-dot error';
+            statusText.textContent = this.t().modelLoadFailed + this.loadError.message;
+            predictBtn.disabled = true;
         } else {
             statusDot.className = 'status-dot loading';
-            statusText.textContent = '正在加载 ONNX 模型...';
+            statusText.textContent = this.t().loadingOnnx;
             predictBtn.disabled = true;
         }
-        // 切换版本后旧结果不再对应当前版本，先清掉（画布保留）。
-        this.resetResultDisplay();
+        // Switching model invalidates the old result; switching language does not.
+        if (resetResult) this.resetResultDisplay();
     }
 
     resetResultDisplay() {
@@ -190,6 +316,7 @@ class MNISTApp {
         this.previewCtx.fillRect(0, 0, 28, 28);
 
         this.resetResultDisplay();
+        this.lastTinyResult = null;
         this.clearTinyVisualization();
     }
 
@@ -353,7 +480,7 @@ class MNISTApp {
                 script.onload = resolve;
                 script.onerror = () => {
                     this.ortPromise = null;
-                    reject(new Error('ONNX Runtime Web 加载失败（CDN 不可达）'));
+                    reject(new Error(this.t().ortLoadFailed));
                 };
                 document.head.appendChild(script);
             });
@@ -363,29 +490,18 @@ class MNISTApp {
 
     loadModel() {
         if (this.sessionPromise) return this.sessionPromise;
-        const statusDot = document.getElementById('statusDot');
-        const statusText = document.getElementById('statusText');
-        const predictBtn = document.getElementById('predictBtn');
-
         this.sessionPromise = (async () => {
             try {
                 await this.loadOrtRuntime();
                 this.session = await ort.InferenceSession.create('./mnist.onnx');
-                if (this.model === 'onnx') {
-                    statusDot.className = 'status-dot ready';
-                    statusText.textContent = MODEL_INFO.onnx.readyText;
-                    predictBtn.disabled = false;
-                }
-                console.log('MNIST ONNX 模型加载成功');
+                this.loadError = null;
+                console.log('MNIST ONNX model loaded');
             } catch (error) {
-                console.error('模型加载失败:', error);
-                this.sessionPromise = null; // 允许重试
-                if (this.model === 'onnx') {
-                    statusDot.className = 'status-dot error';
-                    statusText.textContent = '模型加载失败: ' + error.message;
-                    predictBtn.disabled = true;
-                }
+                console.error('Model failed to load:', error);
+                this.sessionPromise = null; // allow retry
+                this.loadError = error;
             }
+            if (this.model === 'onnx') this.applyModelUI(false);
         })();
         return this.sessionPromise;
     }
@@ -399,12 +515,12 @@ class MNISTApp {
 
     async predict() {
         if (!this.hasDrawn) {
-            alert('请先绘制一个数字');
+            alert(this.t().alertDrawFirst);
             return;
         }
         const raw = this.preprocessRaw();
         if (!raw) {
-            alert('画布为空，请绘制一个数字');
+            alert(this.t().alertEmpty);
             return;
         }
         try {
@@ -415,12 +531,13 @@ class MNISTApp {
             }
         } catch (error) {
             console.error('预测失败:', error);
-            alert('预测失败: ' + error.message);
+            alert(this.t().predictFailed + error.message);
         }
     }
 
     predictTiny(raw) {
         const result = Tiny154.predict(raw);
+        this.lastTinyResult = result;
         document.getElementById('predictionResult').textContent = result.prediction;
         document.getElementById('confidenceResult').textContent =
             Math.round(result.margin).toString();
@@ -442,7 +559,7 @@ class MNISTApp {
             await this.loadModel();
         }
         if (!this.session) {
-            alert('ONNX 模型尚未加载完成，请稍候');
+            alert(this.t().alertOnnxNotReady);
             return;
         }
 
@@ -482,7 +599,8 @@ class MNISTApp {
 
         const mapsContainer = document.getElementById('gatedMaps');
         mapsContainer.innerHTML = '';
-        this.gatedCanvases = GATED_MAP_LABELS.map((label) => {
+        this.gatedCaptions = [];
+        this.gatedCanvases = this.t().gatedLabels.map((label) => {
             const wrap = document.createElement('figure');
             wrap.className = 'gated-map';
             const canvas = document.createElement('canvas');
@@ -490,6 +608,7 @@ class MNISTApp {
             canvas.height = 28;
             const caption = document.createElement('figcaption');
             caption.textContent = label;
+            this.gatedCaptions.push(caption);
             wrap.appendChild(canvas);
             wrap.appendChild(caption);
             mapsContainer.appendChild(wrap);
@@ -559,7 +678,7 @@ class MNISTApp {
             bar.style.height = `${h}%`;
             bar.style.bottom = v >= 0 ? '50%' : `${50 - h}%`;
             bar.className = 'feature-bar' + (v >= 0 ? ' pos' : ' neg');
-            bar.title = `f[${i}] = ${v.toFixed(2)}（密钥字节 '${Tiny154.KEY[i]}'）`;
+            bar.title = `f[${i}] = ${v.toFixed(2)} (${this.t().keyByte.replace('{c}', Tiny154.KEY[i])})`;
         });
     }
 }

@@ -1,26 +1,31 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MNIST 手写数字识别 - AI Demo</title>
+    <title>MNIST Handwritten Digit Recognition - AI Demo</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
+        <div class="lang-switch" role="group" aria-label="Language / 语言">
+            <button id="langEnBtn" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+            <button id="langZhBtn" class="lang-btn" data-lang="zh" aria-pressed="false">中文</button>
+        </div>
+
         <header>
-            <h1>MNIST 手写数字识别</h1>
-            <p class="subtitle">两个版本：154 字节纯 JS 分类器（无模型文件）与 ONNX CNN，纯浏览器端推理</p>
+            <h1 data-i18n="title">MNIST Handwritten Digit Recognition</h1>
+            <p class="subtitle" data-i18n="subtitle">Two versions: a 154-byte pure-JS classifier (no model file) and an ONNX CNN — all inference runs in your browser</p>
         </header>
 
-        <div class="model-switch" role="group" aria-label="选择模型版本">
+        <div class="model-switch" role="group" aria-label="Model version">
             <button id="modelTinyBtn" class="model-btn active" data-model="tiny154" aria-pressed="true">
-                <span class="model-btn-title">154 字节版</span>
-                <span class="model-btn-meta">权重含在代码里 · 测试集 95.11% · 零下载</span>
+                <span class="model-btn-title" data-i18n="modelTinyTitle">154-byte version</span>
+                <span class="model-btn-meta" data-i18n="modelTinyMeta">Weights live in the code · 95.11% on the test set · zero download</span>
             </button>
             <button id="modelOnnxBtn" class="model-btn" data-model="onnx" aria-pressed="false">
-                <span class="model-btn-title">ONNX CNN 版</span>
-                <span class="model-btn-meta">卷积神经网络 · 约 98% · 模型 1.7MB</span>
+                <span class="model-btn-title" data-i18n="modelOnnxTitle">ONNX CNN version</span>
+                <span class="model-btn-meta" data-i18n="modelOnnxMeta">Convolutional neural network · ~98% · 1.7 MB model</span>
             </button>
         </div>
         <p class="model-info" id="modelInfo"></p>
@@ -30,37 +35,37 @@
                 <div class="canvas-container">
                     <canvas id="drawCanvas" width="280" height="280"></canvas>
                     <div class="canvas-overlay" id="canvasOverlay">
-                        <span>在此处绘制数字</span>
+                        <span data-i18n="drawHere">Draw a digit here</span>
                     </div>
                 </div>
                 <div class="button-group">
-                    <button id="clearBtn" class="btn btn-secondary">清除</button>
-                    <button id="predictBtn" class="btn btn-primary">识别</button>
+                    <button id="clearBtn" class="btn btn-secondary" data-i18n="clear">Clear</button>
+                    <button id="predictBtn" class="btn btn-primary" data-i18n="predict">Recognize</button>
                 </div>
             </div>
 
             <div class="result-section">
                 <div class="result-card">
-                    <h2>识别结果</h2>
+                    <h2 data-i18n="resultTitle">Result</h2>
                     <div class="prediction-display">
                         <span id="predictionResult" class="prediction-number">-</span>
                     </div>
                     <div class="confidence-display">
-                        <span id="confidenceLabel">与第二名的分差: </span>
+                        <span id="confidenceLabel">Margin over runner-up: </span>
                         <span id="confidenceResult">-</span>
                     </div>
                 </div>
 
                 <div class="probabilities-card">
-                    <h3 id="distributionTitle">各数字分数（越低越像）</h3>
+                    <h3 id="distributionTitle">Score per digit (lower is better)</h3>
                     <div class="probability-bars" id="probabilityBars">
-                        <!-- 动态生成 -->
+                        <!-- generated dynamically -->
                     </div>
                     <p class="card-note" id="distributionNote"></p>
                 </div>
 
                 <div class="preview-card">
-                    <h3>模型输入预览 (28x28)</h3>
+                    <h3 data-i18n="previewTitle">Model input preview (28×28)</h3>
                     <canvas id="previewCanvas" width="28" height="28"></canvas>
                     <p class="card-note" id="previewNote"></p>
                 </div>
@@ -68,33 +73,34 @@
         </main>
 
         <section class="tiny-card" id="tinyCard">
-            <h2>154 字节版内部可视化</h2>
-            <p class="tiny-intro">
-                Miles Cranmer 用 Astra + PySR 搜出的程序，权重就藏在那串 57 字节的字符里：
-                每个字节 <code>b</code> 以 <code>b**11 … b**20</code> 在 int64 溢出回绕下生成
-                10×57 权重矩阵。原帖：
-                <a href="https://x.com/MilesCranmer/status/2137236204248764563" target="_blank" rel="noopener">x.com/MilesCranmer</a>。
-                本页是它的纯 JS 移植，已在完整 MNIST 测试集上验证与 NumPy 原版逐张一致：
-                9511/10000 = 95.11%（<code>node verify_tiny154.mjs</code>）。
+            <h2 data-i18n="tinyTitle">Inside the 154-byte version</h2>
+            <p class="tiny-intro" data-i18n-html="tinyIntro">
+                Miles Cranmer found this program with Astra + PySR. The weights hide in a
+                57-byte string: each byte <code>b</code> generates a 10×57 weight matrix via
+                <code>b**11 … b**20</code> under signed int64 overflow wraparound. Original post:
+                <a href="https://x.com/MilesCranmer/status/2137236204248764563" target="_blank" rel="noopener">x.com/MilesCranmer</a>.
+                This page is a dependency-free JavaScript port, verified against the NumPy
+                original on the full MNIST test set: 9511/10000 = 95.11%
+                (<code>node verify_tiny154.mjs</code>).
             </p>
             <pre class="tiny-program" id="tinyProgram"></pre>
 
-            <h3>六张门控导数图 X·d(d(X))</h3>
-            <p class="card-note">先对图像求梯度（向下、向右两张图），再对这两张图求梯度得到六张图，最后乘回原图——墨迹只保留自己笔画附近的导数。橙色为正、蓝色为负。识别一次后这里会显示你的数字的六张图。</p>
+            <h3 data-i18n="gatedTitle">Six gated-derivative maps X·d(d(X))</h3>
+            <p class="card-note" data-i18n="gatedNote">Gradients of the image (down, right) are differentiated again into six maps, then multiplied back by the image itself — ink keeps only the derivatives near its own strokes. Orange is positive, blue is negative. Draw a digit and recognize it to see its six maps here.</p>
             <div class="gated-maps" id="gatedMaps"></div>
 
-            <h3>57 个傅里叶特征</h3>
-            <p class="card-note">对六张图做逆傅里叶变换（irfftn）后取前 57 个低频分量，与权重矩阵相乘得到 10 个分数，取最小者。柱子向上为正、向下为负，悬停可看数值。</p>
+            <h3 data-i18n="featureTitle">57 Fourier features</h3>
+            <p class="card-note" data-i18n="featureNote">An inverse Fourier transform (irfftn) of the six maps yields 57 low-frequency features; multiplied by the weight matrix they give 10 scores, and the lowest wins. Bars go up for positive values and down for negative ones; hover to see the numbers.</p>
             <div class="feature-bars" id="featureBars"></div>
         </section>
 
         <footer>
             <div class="status" id="modelStatus">
                 <span class="status-dot ready" id="statusDot"></span>
-                <span id="statusText">154 字节版已就绪（无模型文件）</span>
+                <span id="statusText">154-byte version ready (no model file)</span>
             </div>
             <p class="tech-info" id="techInfo">
-                技术栈: 纯 JavaScript（BigInt 溢出权重）| 纯浏览器端推理 | 无需服务器
+                Stack: pure JavaScript (BigInt overflow weights) | in-browser inference | no server
             </p>
         </footer>
     </div>
